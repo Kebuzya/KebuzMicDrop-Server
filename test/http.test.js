@@ -67,6 +67,12 @@ test('bad bodies, media types, oversized requests and IDs return actionable erro
   });
   assert.equal(malformed.status, 400);
   assert.equal((await malformed.json()).code, 'invalid_json');
+  const emptyJson = await request('/api/queue', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+  });
+  assert.equal(emptyJson.status, 400);
+  assert.equal((await emptyJson.json()).code, 'invalid_body');
   assert.equal((await request('/api/queue', { method: 'POST', body: 'name' })).status, 415);
   assert.equal((await post('/api/queue', { name: 'М'.repeat(5000) })).status, 413);
   assert.equal((await post('/api/queue', { name: 18 })).status, 400);
