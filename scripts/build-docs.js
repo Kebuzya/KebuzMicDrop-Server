@@ -7,7 +7,7 @@ const source = fileURLToPath(new URL('../docs/', import.meta.url));
 const target = fileURLToPath(new URL('../docs-dist/', import.meta.url));
 await mkdir(target, { recursive: true });
 
-for (const name of ['index.html', 'openapi.json', 'init.js']) {
+for (const name of ['index.html', 'openapi.json', 'init.js', 'favicon.png']) {
   await copyFile(join(source, name), join(target, name));
 }
 for (const name of [
