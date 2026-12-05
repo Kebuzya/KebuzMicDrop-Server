@@ -1,0 +1,20 @@
+{
+  "name": "kebuzmicdrop-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test",
+    "build:docs": "node scripts/build-docs.js"
+  },
+  "dependencies": {
+    "express": "5.3.0"
+  },
+  "devDependencies": {
+    "swagger-ui-dist": "5.36.0"
+  }
+}

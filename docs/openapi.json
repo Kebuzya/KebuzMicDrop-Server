@@ -1,0 +1,370 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "KebuzMicDrop API",
+    "version": "1.0.0",
+    "description": "Очередь на открытый микрофон. Для исполнения запросов запустите сервер локально и разрешите браузеру доступ к локальному адресу, если он спросит."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:3000",
+      "description": "Локальный Docker-контейнер"
+    }
+  ],
+  "paths": {
+    "/api/queue": {
+      "get": {
+        "operationId": "getQueue",
+        "summary": "Посмотреть очередь",
+        "responses": {
+          "200": {
+            "description": "Текущий выступающий и список ожидающих в порядке записи.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Queue"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Сервер отклонил сайт, с которого отправлен браузерный запрос.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addParticipant",
+        "summary": "Записать участника",
+        "description": "Убирает пробелы по краям имени. Одинаковые имена допустимы, у каждой записи свой ID.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Имя с хотя бы одной буквой, без переносов строк и управляющих символов. После нормализации и удаления пробелов по краям допустимо до 60 символов."
+                  }
+                }
+              },
+              "example": {
+                "name": "Маша"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Участник добавлен в конец списка ожидания.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Queue"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Неверное имя или тело запроса.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Сервер отклонил сайт, с которого отправлен браузерный запрос.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "В списке ожидания уже 100 участников.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Тело запроса больше 4 КБ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Требуется JSON в поддерживаемой кодировке.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/queue/{id}": {
+      "delete": {
+        "operationId": "removeParticipant",
+        "summary": "Снять участника с очереди",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "ID участника из списка waiting."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Участник удалён из списка ожидания.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Queue"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Неверный ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Сервер отклонил сайт, с которого отправлен браузерный запрос.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Участника уже нет в списке ожидания.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/next": {
+      "post": {
+        "operationId": "advanceQueue",
+        "summary": "Перейти к следующему выступлению",
+        "description": "Проверяет ID текущего участника и берёт первого из списка ожидания. Когда ожидающих нет, после завершения выступления current становится null.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "expectedCurrentId"
+                ],
+                "properties": {
+                  "expectedCurrentId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "nullable": true,
+                    "description": "Передайте ID из current либо null, когда сцена свободна."
+                  }
+                }
+              },
+              "example": {
+                "expectedCurrentId": null
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Состояние после перехода.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Queue"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Неверный ID или тело запроса.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Сервер отклонил сайт, с которого отправлен браузерный запрос.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Текущий участник изменился. Ответ содержит актуальную очередь.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Тело запроса больше 4 КБ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Требуется JSON в поддерживаемой кодировке.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Participant": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "f3ffa801-32fe-4457-a631-44d00b2cb069"
+          },
+          "name": {
+            "type": "string",
+            "example": "Маша"
+          }
+        }
+      },
+      "Queue": {
+        "type": "object",
+        "required": [
+          "service",
+          "current",
+          "waiting"
+        ],
+        "properties": {
+          "service": {
+            "type": "string",
+            "enum": [
+              "kebuzmicdrop"
+            ]
+          },
+          "current": {
+            "type": "object",
+            "nullable": true,
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "waiting": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/Participant"
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "stale_queue"
+          },
+          "message": {
+            "type": "string",
+            "example": "Выступающий уже сменился. Очередь обновлена."
+          },
+          "state": {
+            "$ref": "#/components/schemas/Queue"
+          }
+        }
+      }
+    }
+  }
+}
