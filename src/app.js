@@ -5,7 +5,8 @@ const LOCAL_ORIGIN = /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i
 const DEFAULT_WEB_ORIGIN = 'https://kebuzya.github.io';
 
 function readField(request, key) {
-  if (!request.is('application/json')) {
+  const mediaType = request.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase();
+  if (mediaType !== 'application/json') {
     throw new QueueError(415, 'json_required', 'Отправьте тело запроса в формате application/json.');
   }
   const body = request.body;
